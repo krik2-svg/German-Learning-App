@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenusMaster Pro - SRS Edition</title>
+    <style>
+        :root {
+            --masculine: #2196F3; --feminine: #E91E63; --neuter: #4CAF50; --plural: #9C27B0; --dark: #2c3e50;
+        }
+        body { font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f0f2f5; }
+        .app-container { background: white; padding: 2rem; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 95%; max-width: 450px; }
+        .word-card { font-size: 2.8rem; margin: 1rem 0; color: var(--dark); }
+        .translation { color: #7f8c8d; font-style: italic; margin-bottom: 2rem; }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button { padding: 1.2rem; border: none; border-radius: 12px; color: white; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:active { transform: scale(0.95); }
+        .btn-der { background: var(--masculine); }
+        .btn-die { background: var(--feminine); }
+        .btn-das { background: var(--neuter); }
+        .btn-plural { background: var(--plural); grid-column: span 2; }
+        #feedback { margin-top: 1rem; height: 24px; font-weight: bold; font-size: 1.2rem; }
+        .progress-bar { height: 8px; background: #eee; border-radius: 4px; margin-bottom: 1rem; overflow: hidden; }
+        #progress-fill { height: 100%; background: #3498db; width: 0%; transition: 0.5s; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="stats" style="font-size: 0.8rem; color: #999; margin-bottom: 5px;">Words Mastered: <span id="mastered">0</span></div>
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+    
+    <div id="game-zone">
+        <div class="word-card" id="current-word">Laden...</div>
+        <div class="translation" id="current-translation">...</div>
+        
+        <div class="btn-grid">
+            <button class="btn-der" onclick="checkAnswer('der')">DER (M)</button>
+            <button class="btn-die" onclick="checkAnswer('die')">DIE (F)</button>
+            <button class="btn-das" onclick="checkAnswer('das')">DAS (N)</button>
+            <button class="btn-plural" onclick="checkAnswer('plural')">DIE (Plural / They)</button>
+        </div>
+        <div id="feedback"></div>
+    </div>
+</div>
+
+<script>
+// Vocabulary with Plurals and SRS level tracker
+let vocabulary = [
+    { word: "Apfel", plural: "Äpfel", gender: "der", translation: "Apple", level: 0 },
+    { word: "Lampe", plural: "Lampen", gender: "die", translation: "Lamp", level: 0 },
+    { word: "Auto", plural: "Autos", gender: "das", translation: "Car", level: 0 },
+    { word: "Kind", plural: "Kinder", gender: "das", translation: "Child", level: 0 },
+    { word: "Tisch", plural: "Tische", gender: "der", translation: "Table", level: 0 },
+    { word: "Tür", plural: "Türen", gender: "die", translation: "Door", level: 0 },
+    { word: "Saft", plural: "Säfte", gender: "der", translation: "Juice", level: 0 }
+];
+
+let currentItem = null;
+let isPluralMode = false;
+
+function speak(text) {
+    const msg = new SpeechSynthesisUtterance(text);
+    msg.lang = 'de-DE';
+    window.speechSynthesis.speak(msg);
+}
+
+function getNextWord() {
+    // SRS Logic: Sort by level (lowest first) and pick from the first few to ensure repetition
+    vocabulary.sort((a, b) => a.level - b.level + (Math.random() * 0.5 - 0.25));
+    
+    currentItem = vocabulary[0];
+    isPluralMode = Math.random() > 0.7; // 30% chance to test plural form
+
+    const displayWord = isPluralMode ? currentItem.plural : currentItem.word;
+    document.getElementById('current-word').innerText = displayWord;
+    document.getElementById('current-translation').innerText = isPluralMode ? `Plural of ${currentItem.translation}` : currentItem.translation;
+    
+    speak(displayWord);
+    updateUI();
+}
+
+function checkAnswer(selected) {
+    const correct = isPluralMode ? 'plural' : currentItem.gender;
+    const feedback = document.getElementById('feedback');
+    
+    if (selected === correct) {
+        currentItem.level += 1; // Success: Push word further away
+        feedback.innerText = "Richtig! ✓";
+        feedback.style.color = "green";
+    } else {
+        currentItem.level = 0; // Failure: Bring word back to immediate rotation
+        const correctLabel = isPluralMode ? "DIE (Plural)" : currentItem.gender.toUpperCase();
+        feedback.innerText = `Falsch! It's ${correctLabel}`;
+        feedback.style.color = "red";
+    }
+
+    setTimeout(() => {
+        feedback.innerText = "";
+        getNextWord();
+    }, 1200);
+}
+
+function updateUI() {
+    const mastered = vocabulary.filter(v => v.level > 3).length;
+    document.getElementById('mastered').innerText = mastered;
+    const progress = (mastered / vocabulary.length) * 100;
+    document.getElementById('progress-fill').style.width = progress + "%";
+}
+
+// Start
+getNextWord();
+</script>
+
+</body>
+</html>
